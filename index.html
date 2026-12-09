@@ -33,6 +33,28 @@ img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-top:8p
 </style>
 </head>
 <body>
+  <div id="login">
+    <h1 style="margin:0">MANTENIMIENTO<br>PUNTA ALVEAR</h1>
+    <p style="font-size:13px;opacity:.9">Ingreso con código - Solo personal autorizado</p>
+    <div class="box">
+    <label style="margin-top:0">¿Quién sos?</label>
+    <select id="loginUser">
+    <option>Pablo Acosta - Supervisor Mantenimiento</option>
+    <option>Omar Fernández - Jefe Mantenimiento</option>
+    <option>Facundo - Analista</option>
+    <option>Mauro - Mecánico</option>
+    <option>David - Mecánico</option>
+    <option>Fernando - Eléctrico</option>
+    <option>Matías - Eléctrico</option>
+    <option>Germán - Eléctrico</option>
+    </select>
+    <label>Código</label>
+    <input id="loginCode" type="password" inputmode="numeric" placeholder="Ej: 01 o 300">
+    <button class="btn" onclick="entrar()">ENTRAR</button>
+    <p class="small" style="text-align:center">Técnicos: su código personal (01 al 05)<br>Supervisores / Analista: 300</p>
+    <p id="loginError" style="color:red;font-size:13px;font-weight:700;display:none;text-align:center">Código incorrecto para ese nombre</p>
+    </div>
+    </div>
 
 <header>
   <div>
@@ -141,6 +163,17 @@ img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-top:8p
 
 <script>
 // Usa el mismo servidor Node.js donde se aloja esta página
+var CODIGOS={
+"Pablo Acosta - Supervisor Mantenimiento":"300",
+"Omar Fernández - Jefe Mantenimiento":"300",
+"Facundo - Analista":"300",
+"Mauro - Mecánico":"01",
+"David - Mecánico":"02",
+"Fernando - Eléctrico":"03",
+"Matías - Eléctrico":"04",
+"Germán - Eléctrico":"05"
+};
+
 const API_BASE = '/api';
 
 let equipos = JSON.parse(localStorage.getItem('equipos') || '[]');
