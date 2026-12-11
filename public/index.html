@@ -85,6 +85,7 @@ img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-top:8p
 
   <label>Tipo</label>
   <select id="tipo">
+    <option>Predictivo</option>
     <option>Correctivo</option>
     <option>Preventivo</option>
     <option>Novedad</option>
@@ -104,7 +105,7 @@ img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-top:8p
   <label>Horas del equipo (si aplica)</label>
   <input id="horas" placeholder="Ej: 22294 hs marcha">
 
-  <label>Foto (solo vista previa local en este dispositivo)</label>
+  <label>Foto (se guarda y queda visible para todos)</label>
   <input id="foto" type="file" accept="image/*" capture="environment">
 
   <button id="btnGuardar" class="btn" onclick="guardar()">GUARDAR NOVEDAD</button>
@@ -209,33 +210,20 @@ function show(n) {
   if (n === 2 || n === 3) cargarRemoto(false);
 }
 
-function mergeFotosLocales(remotas, locales) {
-  const mapaFotos = {};
-  (locales || []).forEach(item => {
-    if (item && item.id && item.fotoLocal) {
-      mapaFotos[String(item.id)] = item.fotoLocal;
-    }
-  });
-  return (remotas || []).map(item => ({
-    ...item,
-    fotoLocal: mapaFotos[String(item.id)] || ''
-  }));
-}
-
 async function cargarRemoto(manual = false) {
   const est = document.getElementById('syncEstado');
   est.textContent = 'Sincronizando...';
   try {
     const data = await apiRequest('/estado');
     if (data.ok) {
-      nov = mergeFotosLocales(data.nov || [], nov);
+      nov = data.nov || [];
       ots = data.ots || [];
       if (Array.isArray(data.equipos) && data.equipos.length > 0) {
         equipos = data.equipos;
         localStorage.setItem('equipos', JSON.stringify(equipos));
         cargarSelectEquipos();
       }
-      localStorage.setItem('nov', JSON.stringify(nov));
+      localStorage.setItem('nov', JSON.stringify(nov.map(({ foto, foto_base64, fotoLocal, ...n }) => n)));
       localStorage.setItem('ots', JSON.stringify(ots));
       render();
       const hora = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
@@ -286,7 +274,7 @@ async function guardar() {
 
   try {
     const f = document.getElementById('foto').files[0];
-    const fotoLocal = f ? await comprimirImagenLocal(f) : '';
+    const foto = f ? await comprimirImagenLocal(f, 1000, 0.7) : null;
 
     const payload = {
       id: 'N-' + Date.now().toString().slice(-6),
@@ -296,7 +284,8 @@ async function guardar() {
       tipo: document.getElementById('tipo').value,
       prio: document.getElementById('prio').value,
       txt: txtVal,
-      horas: document.getElementById('horas').value.trim()
+      horas: document.getElementById('horas').value.trim(),
+      foto
     };
 
     const data = await apiRequest('/novedades', {
@@ -306,9 +295,9 @@ async function guardar() {
     });
     if (!data.ok) throw new Error(data.error || 'Error al guardar');
 
-    nov.unshift({ ...payload, ot: '', fotoLocal });
+    nov.unshift({ ...payload, ot: '', foto });
     try {
-      localStorage.setItem('nov', JSON.stringify(nov));
+      localStorage.setItem('nov', JSON.stringify(nov.map(({ foto, foto_base64, fotoLocal, ...n }) => n)));
     } catch (e) {}
 
     if (payload.prio === 'Alta') {
@@ -393,7 +382,7 @@ function render() {
       ${n.ot ? `<span class="pill pillOk">${escapeHtml(n.ot)}</span>` : ''}
       <p>${escapeHtml(n.txt)}</p>
       <div class="small">${escapeHtml(n.fec)} | ${escapeHtml(n.tec)} | Horas: ${escapeHtml(n.horas || '-')}</div>
-      ${n.fotoLocal ? `<img src="${escapeHtml(n.fotoLocal)}" loading="lazy">` : ''}
+      ${(n.foto || n.foto_base64 || n.fotoLocal) ? `<img src="${escapeHtml(n.foto || n.foto_base64 || n.fotoLocal)}" loading="lazy" alt="Foto adjunta a la novedad">` : ''}
       ${!n.ot ? `<br><button class="btn2" onclick="aOT('${escapeHtml(n.id)}')">→ Crear OT</button>` : ''}
     </div>
   `).join('') || '<p class="small">Sin novedades para mostrar</p>';

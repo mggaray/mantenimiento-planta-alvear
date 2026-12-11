@@ -6,7 +6,7 @@ const { Pool } = require('pg');
 const app = express();
 const PORT = process.env.PORT || 3000;
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '8mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Conexión a PostgreSQL externo (ej. Supabase o Neon) vía DATABASE_URL
@@ -56,6 +56,7 @@ async function initDatabase() {
         prioridad TEXT NOT NULL,
         descripcion TEXT NOT NULL,
         horas TEXT DEFAULT '',
+        foto_base64 TEXT,
         ot_id TEXT DEFAULT '',
         fecha_texto TEXT NOT NULL,
         creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -71,6 +72,9 @@ async function initDatabase() {
         fecha_prog TEXT NOT NULL,
         creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+
+      ALTER TABLE novedades
+      ADD COLUMN IF NOT EXISTS foto_base64 TEXT;
     `);
 
     const { rows: countRows } = await client.query('SELECT COUNT(*)::int AS total FROM equipos');
@@ -86,7 +90,8 @@ async function initDatabase() {
         "Boguie","Aguilera","Cama de rolos traslado de chapas","Granalladora","Horno de pintura",
         "Aspiración granalladora","Aspiración pintura","Retro pala","Autoelevador A16 - 16T",
         "Grúa China 70T","Bobcat B1","Bobcat B2","Toyota","Fuentes de soldar","Cabezales",
-        "Extractores","Tableros","Tableros móviles","Sala de bombas","Compresor 1 GA90","Compresor 2 GA90"
+        "Extractores","Tableros","Tableros móviles","Sala de bombas","Compresor 1 GA90","Compresor 2 GA90", 
+        "Granalladora", "Sala eléctrica", "Grua Torre", "Generador", "Motobomba"
       ];
 
       await client.query('BEGIN');
@@ -134,7 +139,8 @@ app.get('/api/estado', async (req, res) => {
     const novRes = await pool.query(`
       SELECT n.id, n.fecha_texto AS fec, n.tecnico AS tec, e.nombre AS eq,
              n.tipo, n.prioridad AS prio, n.descripcion AS txt,
-             COALESCE(n.horas, '') AS horas, COALESCE(n.ot_id, '') AS ot
+             COALESCE(n.horas, '') AS horas, COALESCE(n.ot_id, '') AS ot,
+             n.foto_base64 AS foto
       FROM novedades n
       JOIN equipos e ON e.id = n.equipo_id
       ORDER BY n.creado_en DESC
@@ -157,7 +163,7 @@ app.get('/api/estado', async (req, res) => {
 // POST /api/novedades -> Guarda nueva novedad
 app.post('/api/novedades', async (req, res) => {
   try {
-    const { id, fec, tec, eq, tipo, prio, txt, horas } = req.body;
+    const { id, fec, tec, eq, tipo, prio, txt, horas, foto } = req.body;
     if (!txt || !eq) {
       return res.status(400).json({ ok: false, error: 'Equipo y descripción son obligatorios' });
     }
@@ -167,13 +173,25 @@ app.post('/api/novedades', async (req, res) => {
       return res.status(404).json({ ok: false, error: 'Equipo no encontrado' });
     }
 
+    // La imagen llega como Data URL Base64 (por ejemplo: data:image/jpeg;base64,...).
+    // Límite adicional para evitar almacenar cargas excesivamente grandes.
+    if (foto && (typeof foto !== 'string' ||
+        !/^data:image\/(jpeg|png|webp);base64,/.test(foto) ||
+        foto.length > 6 * 1024 * 1024)) {
+      return res.status(400).json({
+        ok: false,
+        error: 'La foto no es válida o supera el tamaño permitido. Probá con una imagen más pequeña.'
+      });
+    }
+
     const novId = id || ('N-' + Date.now().toString().slice(-6));
     const fecha = fec || new Date().toLocaleString('es-AR');
 
     await pool.query(`
-      INSERT INTO novedades (id, equipo_id, tecnico, tipo, prioridad, descripcion, horas, fecha_texto)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-    `, [novId, eqRes.rows[0].id, tec, tipo, prio, txt, horas || '', fecha]);
+      INSERT INTO novedades
+        (id, equipo_id, tecnico, tipo, prioridad, descripcion, horas, foto_base64, fecha_texto)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    `, [novId, eqRes.rows[0].id, tec, tipo, prio, txt, horas || '', foto || null, fecha]);
 
     res.json({ ok: true, id: novId });
   } catch (err) {
