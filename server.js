@@ -26,17 +26,11 @@ const pool = new Pool({
   connectionTimeoutMillis: 10000
 });
 
-//
-//const pool = new Pool({
-//  connectionString,
-//  ssl: process.env.PGSSL === 'false' ? false : { rejectUnauthorized: false }
-//});
-
 pool.on('error', (err) => {
   console.error('Unexpected PostgreSQL error:', err);
 });
 
-//INICIAR BASE
+// INICIAR BASE
 
 async function initDatabase() {
   const client = await pool.connect();
@@ -73,6 +67,16 @@ async function initDatabase() {
         creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
 
+      CREATE TABLE IF NOT EXISTS estados_equipos (
+        equipo_id INTEGER PRIMARY KEY REFERENCES equipos(id) ON DELETE CASCADE,
+        estado TEXT NOT NULL DEFAULT 'SIN_INFO',
+        fecha_desde TEXT DEFAULT '',
+        fecha_hasta TEXT DEFAULT '',
+        motivo TEXT DEFAULT '',
+        cambiado_por TEXT DEFAULT '',
+        actualizado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
       ALTER TABLE novedades
       ADD COLUMN IF NOT EXISTS foto_base64 TEXT;
     `);
@@ -90,8 +94,8 @@ async function initDatabase() {
         "Boguie","Aguilera","Cama de rolos traslado de chapas","Granalladora","Horno de pintura",
         "Aspiración granalladora","Aspiración pintura","Retro pala","Autoelevador A16 - 16T",
         "Grúa China 70T","Bobcat B1","Bobcat B2","Toyota","Fuentes de soldar","Cabezales",
-        "Extractores","Tableros","Tableros móviles","Sala de bombas","Compresor 1 GA90","Compresor 2 GA90", 
-        "Granalladora", "Sala eléctrica", "Grua Torre", "Generador", "Motobomba"
+        "Extractores","Tableros","Tableros móviles","Sala de bombas","Compresor 1 GA90","Compresor 2 GA90",
+        "Sala eléctrica", "Grua Torre", "Generador", "Motobomba"
       ];
 
       await client.query('BEGIN');
@@ -122,6 +126,15 @@ async function initDatabase() {
       }
       await client.query('COMMIT');
     }
+
+    // Asegurar que todo equipo activo tenga fila en estados_equipos
+    await client.query(`
+      INSERT INTO estados_equipos (equipo_id, estado, motivo)
+      SELECT id, 'SIN_INFO', 'Todavía nadie cargó el estado'
+      FROM equipos
+      WHERE activo = TRUE
+      ON CONFLICT (equipo_id) DO NOTHING
+    `);
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;
@@ -130,7 +143,7 @@ async function initDatabase() {
   }
 }
 
-// GET /api/estado -> Devuelve equipos, novedades y OT
+// GET /api/estado -> Devuelve equipos, novedades, OT y estados de equipos
 app.get('/api/estado', async (req, res) => {
   try {
     const eqRes = await pool.query('SELECT nombre FROM equipos WHERE activo = TRUE ORDER BY id ASC');
@@ -154,7 +167,78 @@ app.get('/api/estado', async (req, res) => {
       ORDER BY o.creado_en DESC
     `);
 
-    res.json({ ok: true, equipos, nov: novRes.rows, ots: otRes.rows });
+    const estRes = await pool.query(`
+      SELECT e.nombre AS eq,
+             COALESCE(ee.estado, 'SIN_INFO') AS e,
+             COALESCE(ee.fecha_desde, '') AS d,
+             COALESCE(ee.fecha_hasta, '') AS h,
+             COALESCE(ee.motivo, '') AS m,
+             COALESCE(ee.cambiado_por, '') AS quien,
+             TO_CHAR(ee.actualizado_en AT TIME ZONE 'America/Argentina/Buenos_Aires', 'DD/MM/YYYY HH24:MI:SS') AS cuando
+      FROM equipos e
+      LEFT JOIN estados_equipos ee ON ee.equipo_id = e.id
+      WHERE e.activo = TRUE
+      ORDER BY e.id ASC
+    `);
+
+    const estados = {};
+    for (const row of estRes.rows) {
+      estados[row.eq] = {
+        e: row.e,
+        d: row.d,
+        h: row.h,
+        m: row.m,
+        quien: row.quien,
+        cuando: row.cuando
+      };
+    }
+
+    res.json({ ok: true, equipos, nov: novRes.rows, ots: otRes.rows, estados });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// POST /api/estados -> Actualiza el estado de un equipo en estados_equipos
+app.post('/api/estados', async (req, res) => {
+  try {
+    const { eq, estado, desde, hasta, motivo, quien, cuando } = req.body;
+    const estadosValidos = ['SIN_INFO', 'DISPONIBLE', 'PRODUCCION', 'FALLA', 'MANTENIMIENTO'];
+
+    if (!eq || !estadosValidos.includes(estado)) {
+      return res.status(400).json({ ok: false, error: 'Equipo o estado inválido' });
+    }
+
+    const eqRes = await pool.query('SELECT id FROM equipos WHERE nombre = $1 AND activo = TRUE', [eq]);
+    if (eqRes.rows.length === 0) {
+      return res.status(404).json({ ok: false, error: 'Equipo no encontrado' });
+    }
+
+    const equipoId = eqRes.rows[0].id;
+
+    await pool.query(`
+      INSERT INTO estados_equipos (equipo_id, estado, fecha_desde, fecha_hasta, motivo, cambiado_por, actualizado_en)
+      VALUES ($1, $2, $3, $4, $5, $6, NOW())
+      ON CONFLICT (equipo_id) DO UPDATE SET
+        estado = EXCLUDED.estado,
+        fecha_desde = EXCLUDED.fecha_desde,
+        fecha_hasta = EXCLUDED.fecha_hasta,
+        motivo = EXCLUDED.motivo,
+        cambiado_por = EXCLUDED.cambiado_por,
+        actualizado_en = NOW()
+    `, [equipoId, estado, desde || '', hasta || '', motivo || '', quien || '']);
+
+    res.json({
+      ok: true,
+      estado: {
+        e: estado,
+        d: desde || '',
+        h: hasta || '',
+        m: motivo || '',
+        quien: quien || '',
+        cuando: cuando || new Date().toLocaleString('es-AR')
+      }
+    });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -173,8 +257,6 @@ app.post('/api/novedades', async (req, res) => {
       return res.status(404).json({ ok: false, error: 'Equipo no encontrado' });
     }
 
-    // La imagen llega como Data URL Base64 (por ejemplo: data:image/jpeg;base64,...).
-    // Límite adicional para evitar almacenar cargas excesivamente grandes.
     if (foto && (typeof foto !== 'string' ||
         !/^data:image\/(jpeg|png|webp);base64,/.test(foto) ||
         foto.length > 6 * 1024 * 1024)) {
@@ -290,7 +372,6 @@ async function testConnection() {
 
     console.log('SUPABASE CONNECTED!');
     console.log(result.rows[0]);
-
   } catch (error) {
     console.error('SUPABASE CONNECTION FAILED:');
     console.error(error);

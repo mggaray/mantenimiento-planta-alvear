@@ -14,7 +14,7 @@ header p{margin:4px 0 0;font-size:12px;opacity:.9}
 .syncBox{text-align:right;font-size:11px}
 .syncBtn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer}
 nav{display:flex;gap:8px;padding:10px}
-nav button{flex:1;padding:12px;border:0;border-radius:10px;background:#fff;font-weight:700;cursor:pointer}
+nav button{flex:1;padding:12px 6px;border:0;border-radius:10px;background:#fff;font-weight:700;cursor:pointer;font-size:13px}
 nav button.on{background:#1F3A5F;color:#fff}
 .card{background:#fff;margin:10px;border-radius:12px;padding:14px}
 label{font-size:12px;font-weight:700;display:block;margin-top:10px}
@@ -30,6 +30,13 @@ input,select,textarea{width:100%;padding:11px;margin-top:4px;border:1px solid #d
 img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-top:8px}
 .rowTools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .rowTools select{width:auto;flex:1;margin-top:0;padding:8px;font-size:13px}
+.filt{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.filt button{padding:8px 11px;border:0;border-radius:20px;background:#eef2f7;font-weight:700;cursor:pointer;font-size:12px}
+.filt button.on{background:#1F3A5F;color:#fff}
+.eq{border-left:8px solid #ccc;background:#fff;margin:10px;border-radius:10px;padding:12px}
+.verde{border-color:#22A55B}.azul{border-color:#2B7FFF}.rojo{border-color:#E53935}.naranja{border-color:#FF8A00}.gris{border-color:#9AA0A6}
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:800;color:#fff}
+.bV{background:#22A55B}.bA{background:#2B7FFF}.bR{background:#E53935}.bN{background:#FF8A00}.bG{background:#9AA0A6}
 .toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:99;display:none;max-width:90%;text-align:center}
 </style>
 </head>
@@ -50,21 +57,29 @@ img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-top:8p
   <label style="margin-top:0">¿Quién está usando la app?</label>
   <select id="yo" onchange="localStorage.setItem('yo',this.value)">
     <option>Pablo</option>
+    <option>Pablo Acosta - Supervisor Mantenimiento</option>
     <option>Omar - Jefe Mantenimiento</option>
+    <option>Omar Fernández - Jefe Mantenimiento</option>
     <option>Facundo (Analista)</option>
+    <option>Facundo - Analista</option>
+    <option>Sebastián - Jefe Producción</option>
+    <option>Felipe - Supervisor Producción 1</option>
+    <option>Nicolás - Supervisor Producción 2</option>
     <option>Mauro (Mec)</option>
     <option>David (Mec)</option>
     <option>Fernando (Elec)</option>
     <option>Matías (Elec)</option>
     <option>Germán (Elec)</option>
   </select>
-  <p style="font-size:11px;color:#555;margin:4px 0 0">Solo Pablo, Omar y Facundo pueden cerrar OT. El resto carga y ejecuta.</p>
+  <p style="font-size:11px;color:#555;margin:4px 0 0">Solo Pablo, Omar y Facundo pueden cerrar OT. Todos pueden cambiar estados de equipos.</p>
 </div>
 
 <nav>
   <button id="b1" class="on" onclick="show(1)">+ NOVEDAD</button>
   <button id="b2" onclick="show(2)">NOVEDADES</button>
   <button id="b3" onclick="show(3)">OT</button>
+  <!--<button id="b3" onclick="show(3)">OT</button>-->
+  <button id="b4" onclick="show(4)">ESTADOS</button>
 </nav>
 
 <div id="p1" class="card">
@@ -81,7 +96,7 @@ img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-top:8p
   </select>
 
   <label>Equipo</label>
-  <select id="equipo"></select>
+  <select id="equipo" class="eqSelect"></select>
 
   <label>Tipo</label>
   <select id="tipo">
@@ -103,7 +118,7 @@ img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-top:8p
   <textarea id="desc" rows="3" placeholder="Ej: Compresor 1 pantalla no se lee bien"></textarea>
 
   <label>Horas del equipo (si aplica)</label>
-  <input id="horas" placeholder="Ej: 22294 hs marcha">
+  <input id="hora">
 
   <label>Foto (se guarda y queda visible para todos)</label>
   <input id="foto" type="file" accept="image/*" capture="environment">
@@ -139,11 +154,59 @@ img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-top:8p
   <div id="listOT"></div>
 </div>
 
+<div id="p4" style="display:none">
+  <div class="card">
+    <h3 style="margin-top:0">Cambiar estado de un equipo</h3>
+    <label>Equipo</label>
+    <select id="estadoEquipo" class="eqSelect"></select>
+
+    <label>Nuevo estado</label>
+    <select id="nuevoEstado">
+      <option value="SIN_INFO">⚪ SIN INFORMACIÓN</option>
+      <option value="DISPONIBLE">🟢 DISPONIBLE PARA MANTENIMIENTO</option>
+      <option value="PRODUCCION">🔵 EN PRODUCCIÓN / DEBE ESTAR DISPONIBLE PARA PRODUCCIÓN</option>
+      <option value="FALLA">🔴 PARADO POR FALLA</option>
+      <option value="MANTENIMIENTO">🟠 PARADO PARA MANTENIMIENTO</option>
+    </select>
+
+    <label>Desde</label>
+    <input id="estDesde" type="date">
+
+    <label>Hasta</label>
+    <input id="estHasta" type="date">
+
+    <label>Motivo / Quién lo liberó / Quién lo pidió</label>
+    <input id="estMotivo" placeholder="Ej: Sebastián lo liberó - sin trabajo hasta 12/12">
+
+    <button id="btnGuardarEstado" class="btn" onclick="guardarEstadoEquipo()">GUARDAR CAMBIO DE ESTADO</button>
+  </div>
+
+  <div class="card">
+    <label style="margin-top:0">Ver equipos libres entre fechas</label>
+    <div style="display:flex;gap:8px">
+      <input id="f1" type="date">
+      <input id="f2" type="date">
+    </div>
+    <button class="btn" onclick="filtrarFecha()">VER LIBRES EN ESE RANGO</button>
+    <p id="resFecha" class="small"></p>
+
+    <div class="filt">
+      <button class="on" onclick="filtrarEstado('TODOS',this)">Todos</button>
+      <button onclick="filtrarEstado('SIN_INFO',this)">⚪ Sin Info</button>
+      <button onclick="filtrarEstado('DISPONIBLE',this)">🟢 Libres</button>
+      <button onclick="filtrarEstado('PRODUCCION',this)">🔵 En Prod.</button>
+      <button onclick="filtrarEstado('FALLA',this)">🔴 Falla</button>
+      <button onclick="filtrarEstado('MANTENIMIENTO',this)">🟠 En Mant.</button>
+    </div>
+    <input id="buscEstado" placeholder="Buscar equipo..." oninput="renderEstados()" style="margin-top:10px">
+  </div>
+
+  <div id="listaEstados"></div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
-// Usa el mismo servidor Node.js donde se aloja esta página
-// La página debe abrirse desde el mismo servidor Express que expone /api.
 const API_BASE = new URL('/api', window.location.origin).toString();
 
 async function apiRequest(endpoint, options = {}) {
@@ -172,6 +235,14 @@ async function apiRequest(endpoint, options = {}) {
 let equipos = JSON.parse(localStorage.getItem('equipos') || '[]');
 let nov = JSON.parse(localStorage.getItem('nov') || '[]');
 let ots = JSON.parse(localStorage.getItem('ots') || '[]');
+let estados = JSON.parse(localStorage.getItem('estados_equipos') || '{}');
+let filtroEstadoActual = 'TODOS';
+
+const date= new Date();
+let horas=String(date.getHours()).padStart(2, '0')
+const minutos = String(date.getMinutes()).padStart(2, '0')
+const horaActual=(`${horas}:${minutos}`);
+document.getElementById('hora').value=horaActual;
 
 if (localStorage.getItem('yo')) {
   document.getElementById('yo').value = localStorage.getItem('yo');
@@ -194,20 +265,21 @@ function escapeHtml(str) {
 }
 
 function cargarSelectEquipos() {
-  const sel = document.getElementById('equipo');
-  const prev = sel.value;
-  sel.innerHTML = equipos.map(e => `<option>${escapeHtml(e)}</option>`).join('');
-  if (prev && equipos.includes(prev)) sel.value = prev;
-  document.getElementById('subHeader').textContent = `Novedades → Órdenes de Trabajo | ${equipos.length} equipos activos`;
+  document.querySelectorAll('.eqSelect').forEach(sel => {
+    const prev = sel.value;
+    sel.innerHTML = equipos.map(e => `<option>${escapeHtml(e)}</option>`).join('');
+    if (prev && equipos.includes(prev)) sel.value = prev;
+  });
+  document.getElementById('subHeader').textContent = `Novedades → OT → Estados | ${equipos.length} equipos activos`;
 }
 
 function show(n) {
-  [1, 2, 3].forEach(i => {
+  [1, 2, 3, 4].forEach(i => {
     document.getElementById('p' + i).style.display = i === n ? 'block' : 'none';
     document.getElementById('b' + i).className = i === n ? 'on' : '';
   });
   render();
-  if (n === 2 || n === 3) cargarRemoto(false);
+  if (n === 2 || n === 3 || n === 4) cargarRemoto(false);
 }
 
 async function cargarRemoto(manual = false) {
@@ -218,6 +290,10 @@ async function cargarRemoto(manual = false) {
     if (data.ok) {
       nov = data.nov || [];
       ots = data.ots || [];
+      if (data.estados && typeof data.estados === 'object') {
+        estados = data.estados;
+        localStorage.setItem('estados_equipos', JSON.stringify(estados));
+      }
       if (Array.isArray(data.equipos) && data.equipos.length > 0) {
         equipos = data.equipos;
         localStorage.setItem('equipos', JSON.stringify(equipos));
@@ -271,6 +347,7 @@ async function guardar() {
   const btn = document.getElementById('btnGuardar');
   btn.disabled = true;
   btn.textContent = 'GUARDANDO...';
+
 
   try {
     const f = document.getElementById('foto').files[0];
@@ -363,6 +440,114 @@ async function cerrarOT(otId) {
   }
 }
 
+function filtrarEstado(f, btn) {
+  filtroEstadoActual = f;
+  document.querySelectorAll('.filt button').forEach(b => b.className = '');
+  if (btn) btn.className = 'on';
+  renderEstados();
+}
+
+async function guardarEstadoEquipo() {
+  const eq = document.getElementById('estadoEquipo').value;
+  const es = document.getElementById('nuevoEstado').value;
+  const d = document.getElementById('estDesde').value;
+  const h = document.getElementById('estHasta').value;
+  const m = document.getElementById('estMotivo').value.trim();
+  const quien = document.getElementById('yo').value;
+  const cuando = new Date().toLocaleString('es-AR');
+
+  const btn = document.getElementById('btnGuardarEstado');
+  btn.disabled = true;
+  btn.textContent = 'GUARDANDO ESTADO...';
+
+  try {
+    const payload = { eq, estado: es, desde: d, hasta: h, motivo: m, quien, cuando };
+    const data = await apiRequest('/estados', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!data.ok) throw new Error(data.error || 'Error al guardar estado');
+
+    estados[eq] = data.estado || { e: es, d, h, m, quien, cuando };
+    localStorage.setItem('estados_equipos', JSON.stringify(estados));
+    document.getElementById('estMotivo').value = '';
+    renderEstados();
+    toast(`${eq} -> ${es} guardado en SQL`);
+    await cargarRemoto(false);
+  } catch (err) {
+    toast('Error: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'GUARDAR CAMBIO DE ESTADO';
+  }
+}
+
+function filtrarFecha() {
+  const a = document.getElementById('f1').value;
+  const b = document.getElementById('f2').value;
+  if (!a || !b) {
+    toast('Elegí fecha Desde y Hasta');
+    return;
+  }
+  const libres = equipos.filter(eq => {
+    const s = estados[eq];
+    return s && s.e === 'DISPONIBLE' && (!s.d || s.d <= b) && (!s.h || s.h >= a);
+  });
+  document.getElementById('resFecha').innerHTML =
+    `<b>Libres entre ${escapeHtml(a)} y ${escapeHtml(b)}: ${libres.length}</b><br>` +
+    (libres.length ? libres.map(escapeHtml).join(' | ') : 'Ninguno en ese rango');
+}
+
+function renderEstados() {
+  const q = (document.getElementById('buscEstado').value || '').toLowerCase();
+  let html = '';
+  const conteo = { SIN_INFO: 0, DISPONIBLE: 0, PRODUCCION: 0, FALLA: 0, MANTENIMIENTO: 0 };
+
+  equipos.forEach(eq => {
+    const s = estados[eq] || { e: 'SIN_INFO', d: '', h: '', m: 'Todavía nadie cargó el estado', quien: '', cuando: '' };
+    const estadoKey = conteo[s.e] !== undefined ? s.e : 'SIN_INFO';
+    conteo[estadoKey] += 1;
+
+    if (filtroEstadoActual !== 'TODOS' && estadoKey !== filtroEstadoActual) return;
+    if (q && eq.toLowerCase().indexOf(q) === -1) return;
+
+    const cls = estadoKey === 'DISPONIBLE' ? 'verde'
+      : estadoKey === 'PRODUCCION' ? 'azul'
+      : estadoKey === 'FALLA' ? 'rojo'
+      : estadoKey === 'MANTENIMIENTO' ? 'naranja' : 'gris';
+
+    const bdg = estadoKey === 'DISPONIBLE' ? 'bV'
+      : estadoKey === 'PRODUCCION' ? 'bA'
+      : estadoKey === 'FALLA' ? 'bR'
+      : estadoKey === 'MANTENIMIENTO' ? 'bN' : 'bG';
+
+    const txt = estadoKey === 'DISPONIBLE' ? '🟢 DISPONIBLE PARA MANTENIMIENTO'
+      : estadoKey === 'PRODUCCION' ? '🔵 EN PRODUCCIÓN'
+      : estadoKey === 'FALLA' ? '🔴 PARADO POR FALLA'
+      : estadoKey === 'MANTENIMIENTO' ? '🟠 PARADO PARA MANTENIMIENTO' : '⚪ SIN INFORMACIÓN';
+
+    const rangoTxt = (s.d || s.h)
+      ? `Desde: ${escapeHtml(s.d || '-')} | Hasta: ${escapeHtml(s.h || 'sin fin')}<br>`
+      : '';
+    const motivoTxt = s.m ? escapeHtml(s.m) : 'Sin motivo cargado';
+    const quienTxt = s.quien
+      ? `<br>Cambiado por: <b>${escapeHtml(s.quien)}</b>${s.cuando ? ` | ${escapeHtml(s.cuando)}` : ''}`
+      : '';
+
+    html += `<div class="eq ${cls}">
+      <b>${escapeHtml(eq)}</b> <span class="badge ${bdg}">${txt}</span>
+      <div class="small" style="margin-top:6px">${rangoTxt}${motivoTxt}${quienTxt}</div>
+    </div>`;
+  });
+
+  const resumen = `<div class="card" style="text-align:center">
+    <b>⚪ ${conteo.SIN_INFO} Sin Info | 🟢 ${conteo.DISPONIBLE} Libres | 🔵 ${conteo.PRODUCCION} En Prod. | 🔴 ${conteo.FALLA} Falla | 🟠 ${conteo.MANTENIMIENTO} En Mant.</b>
+  </div>`;
+
+  document.getElementById('listaEstados').innerHTML = resumen + (html || '<div class="card small">No hay equipos para este filtro</div>');
+}
+
 function render() {
   const q = (document.getElementById('busc').value || '').toLowerCase();
   const fNov = document.getElementById('filtroNov').value;
@@ -387,6 +572,9 @@ function render() {
     </div>
   `).join('') || '<p class="small">Sin novedades para mostrar</p>';
 
+  renderEstados();
+
+/*
   const fOt = document.getElementById('filtroOT').value;
   const otFiltradas = ots.filter(o => fOt === 'TODAS' || o.est === fOt);
 
@@ -400,6 +588,7 @@ function render() {
       <button class="btn2" onclick="cerrarOT('${escapeHtml(o.id)}')">${o.est === 'Cerrada' ? 'Reabrir OT' : 'Cerrar OT'}</button>
     </div>
   `).join('') || '<p class="small">Sin órdenes de trabajo en este filtro</p>';
+*/
 }
 
 function csvCell(val) {

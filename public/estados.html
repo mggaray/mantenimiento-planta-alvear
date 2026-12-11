@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estado Equipos - Punta Alvear</title>
+<style>
+body{font-family:Arial;margin:0;background:#f2f4f7}header{background:#1F3A5F;color:#fff;padding:14px}
+.card{background:#fff;margin:10px;border-radius:12px;padding:14px}
+label{font-size:12px;font-weight:700;display:block;margin-top:10px}input,select{width:100%;padding:11px;margin-top:4px;border:1px solid #ddd;border-radius:8px}
+.btn{width:100%;padding:13px;border:0;border-radius:10px;background:#1F3A5F;color:#fff;font-weight:800;margin-top:12px}
+.filt{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.filt button{padding:9px 12px;border:0;border-radius:20px;background:#eee;font-weight:700}.filt button.on{background:#1F3A5F;color:#fff}
+.eq{border-left:8px solid #ccc;background:#fff;margin:10px;border-radius:10px;padding:12px}
+.verde{border-color:#22A55B}.azul{border-color:#2B7FFF}.rojo{border-color:#E53935}.naranja{border-color:#FF8A00}.gris{border-color:#9AA0A6}
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:800;color:#fff}.bV{background:#22A55B}.bA{background:#2B7FFF}.bR{background:#E53935}.bN{background:#FF8A00}.bG{background:#9AA0A6}
+.small{font-size:12px;color:#555}
+#login{position:fixed;inset:0;background:#1F3A5F;color:#fff;z-index:99;padding:22px}#login .box{background:#fff;color:#111;border-radius:14px;padding:16px;margin-top:14px}
+</style></head>
+<body>
+
+<div id="login">
+<h1 style="margin:0">ESTADO DE EQUIPOS<br>PUNTA ALVEAR</h1>
+<p style="font-size:13px;opacity:.9">App separada - Solo Jefes / Supervisores / Analista<br>Todos pueden cambiar estados - Uso razonable</p>
+<div class="box">
+<label style="margin-top:0">¿Quién sos? Elegí tu nombre</label>
+<select id="loginUser">
+<option>Sebastián - Jefe Producción</option>
+<option>Felipe - Supervisor Producción 1</option>
+<option>Nicolás - Supervisor Producción 2</option>
+<option>Omar Fernández - Jefe Mantenimiento</option>
+<option>Pablo Acosta - Supervisor Mantenimiento</option>
+<option>Facundo - Analista</option>
+</select>
+<button class="btn" onclick="entrar()">ENTRAR</button>
+<p class="small" style="text-align:center">Sin código por el momento.<br>Queda registrado quién cambia cada estado.</p>
+</div>
+</div>
+
+<header><h1 style="margin:0;font-size:17px">ESTADO DE EQUIPOS - PUNTA ALVEAR</h1><p style="margin:4px 0 0;font-size:12px" id="sesionTxt"></p></header>
+
+<div class="card">
+<label>Cambiar estado de un equipo</label>
+<select id="equipo">
+<option>Planchadora</option><option>Guillotina</option><option>Plasma (PLA)</option><option>Plasma (PAC)</option><option>Plegadora grande</option><option>Plegadora chica</option><option>Pateadores 1 a 7</option><option>Pateadores 8 a 14</option><option>Pateadores 15 a 21</option><option>Central hid. pateadores 1-7</option><option>Central hid. pateadores 8-14</option><option>Central hid. pateadores 15-21</option><option>Pórtico 1 OSW</option><option>Pórtico 2 CPE</option><option>Pórtico 3 SPE</option><option>Pórtico Área 30</option><option>Puente 1</option><option>Puente 2</option><option>Puente 3</option><option>Puente 4</option><option>Puente 5</option><option>Puente 6</option><option>Puente 7</option><option>Puente 8</option><option>Puente 9</option><option>Puente 10</option><option>Puente 11</option><option>Puente 12</option><option>Puente 13</option><option>Cabrestante Área 40</option><option>Cabrestante Móvil</option><option>Cabrestante Sur</option><option>Cabrestante Sur 30</option><option>Cabrestante Norte 30</option><option>Boguie</option><option>Aguilera</option><option>Cama de rolos traslado de chapas</option><option>Granalladora</option><option>Horno de pintura</option><option>Aspiración granalladora</option><option>Aspiración pintura</option><option>Retro pala</option><option>Autoelevador A16 - 16T</option><option>Grúa China 70T</option><option>Bobcat B1</option><option>Bobcat B2</option><option>Toyota</option><option>Fuentes de soldar</option><option>Cabezales</option><option>Extractores</option><option>Tableros</option><option>Tableros móviles</option><option>Sala de bombas</option><option>Compresor 1 GA90</option><option>Compresor 2 GA90</option>
+</select>
+<label>Nuevo estado</label>
+<select id="estado">
+<option value="SIN_INFO">⚪ SIN INFORMACIÓN</option>
+<option value="DISPONIBLE">🟢 DISPONIBLE PARA MANTENIMIENTO</option>
+<option value="PRODUCCION">🔵 EN PRODUCCIÓN / DEBE ESTAR DISPONIBLE PARA PRODUCCIÓN</option>
+<option value="FALLA">🔴 PARADO POR FALLA</option>
+<option value="MANTENIMIENTO">🟠 PARADO PARA MANTENIMIENTO</option>
+</select>
+<label>Desde</label><input id="desde" type="date">
+<label>Hasta</label><input id="hasta" type="date">
+<label>Motivo / Quién lo liberó / Quién lo pidió</label><input id="motivo" placeholder="Ej: Sebastián lo liberó - sin trabajo hasta 12/12">
+<button class="btn" onclick="cambiar()">GUARDAR CAMBIO DE ESTADO</button>
+<button class="btn" style="background:#eee;color:#111;margin-top:8px" onclick="salir()">Cambiar usuario / Salir</button>
+</div>
+
+<div class="card">
+<label style="margin-top:0">Ver equipos libres entre fechas</label>
+<div style="display:flex;gap:8px"><input id="f1" type="date"><input id="f2" type="date"></div>
+<button class="btn" onclick="filtrarFecha()">VER LIBRES EN ESE RANGO</button>
+<p id="resFecha" class="small"></p>
+<div class="filt">
+<button class="on" onclick="filtrar('TODOS',this)">Todos</button>
+<button onclick="filtrar('SIN_INFO',this)">⚪ Sin Info</button>
+<button onclick="filtrar('DISPONIBLE',this)">🟢 Libres</button>
+<button onclick="filtrar('PRODUCCION',this)">🔵 En Prod.</button>
+<button onclick="filtrar('FALLA',this)">🔴 Falla</button>
+<button onclick="filtrar('MANTENIMIENTO',this)">🟠 En Mant.</button>
+</div>
+<input id="busc" placeholder="Buscar equipo..." oninput="render()" style="margin-top:10px">
+</div>
+<div id="lista"></div>
+
+<script>
+var yoActual = localStorage.getItem('sesion_equipos') || '';
+function entrar(){
+ var u=document.getElementById('loginUser').value;
+ yoActual=u; localStorage.setItem('sesion_equipos',u);
+ document.getElementById('login').style.display='none';
+ document.getElementById('sesionTxt').innerHTML='Sesión: <b>'+u+'</b> | Todos pueden cambiar estados';
+}
+function salir(){ localStorage.removeItem('sesion_equipos'); yoActual=''; document.getElementById('login').style.display='block'; }
+if(yoActual){ document.getElementById('login').style.display='none'; document.getElementById('sesionTxt').innerHTML='Sesión: <b>'+yoActual+'</b> | Todos pueden cambiar estados'; }
+
+let equipos=["Planchadora","Guillotina","Plasma (PLA)","Plasma (PAC)","Plegadora grande","Plegadora chica","Pateadores 1 a 7","Pateadores 8 a 14","Pateadores 15 a 21","Central hid. pateadores 1-7","Central hid. pateadores 8-14","Central hid. pateadores 15-21","Pórtico 1 OSW","Pórtico 2 CPE","Pórtico 3 SPE","Pórtico Área 30","Puente 1","Puente 2","Puente 3","Puente 4","Puente 5","Puente 6","Puente 7","Puente 8","Puente 9","Puente 10","Puente 11","Puente 12","Puente 13","Cabrestante Área 40","Cabrestante Móvil","Cabrestante Sur","Cabrestante Sur 30","Cabrestante Norte 30","Boguie","Aguilera","Cama de rolos traslado de chapas","Granalladora","Horno de pintura","Aspiración granalladora","Aspiración pintura","Retro pala","Autoelevador A16 - 16T","Grúa China 70T","Bobcat B1","Bobcat B2","Toyota","Fuentes de soldar","Cabezales","Extractores","Tableros","Tableros móviles","Sala de bombas","Compresor 1 GA90","Compresor 2 GA90"];
+let estados={}; try{estados=JSON.parse(localStorage.getItem('estados_equipos')||'{}')}catch(e){estados={}}
+let filtro='TODOS';
+function filtrar(f,btn){ filtro=f; document.querySelectorAll('.filt button').forEach(b=>b.className=''); btn.className='on'; render(); }
+function cambiar(){
+ let eq=document.getElementById('equipo').value, es=document.getElementById('estado').value;
+ estados[eq]={e:es,d:document.getElementById('desde').value,h:document.getElementById('hasta').value,m:document.getElementById('motivo').value,quien:yoActual,cuando:new Date().toLocaleString('es-AR')};
+ localStorage.setItem('estados_equipos',JSON.stringify(estados)); render(); alert(eq+' -> '+es+' | Guardado por '+yoActual);
+}
+function filtrarFecha(){
+ let a=document.getElementById('f1').value, b=document.getElementById('f2').value;
+ if(!a||!b){alert('Elegí desde y hasta');return;}
+ let libres=equipos.filter(eq=>{let s=estados[eq]; return s && s.e=='DISPONIBLE' && (!s.d||s.d<=b) && (!s.h||s.h>=a)});
+ document.getElementById('resFecha').innerHTML='<b>Libres entre '+a+' y '+b+': '+libres.length+'</b><br>'+libres.join(' | ');
+}
+function render(){
+ let q=(document.getElementById('busc').value||'').toLowerCase();
+ let html=''; let conteo={SIN_INFO:0,DISPONIBLE:0,PRODUCCION:0,FALLA:0,MANTENIMIENTO:0};
+ equipos.forEach(eq=>{
+  let s=estados[eq]||{e:"SIN_INFO",d:"",h:"",m:"Todavía nadie cargó el estado",quien:"",cuando:""};
+  conteo[s.e]=(conteo[s.e]||0)+1;
+  if(filtro!='TODOS' && s.e!=filtro) return;
+  if(q && eq.toLowerCase().indexOf(q)==-1) return;
+  let cls=s.e=='DISPONIBLE'?'verde':s.e=='PRODUCCION'?'azul':s.e=='FALLA'?'rojo':s.e=='MANTENIMIENTO'?'naranja':'gris';
+  let bdg=s.e=='DISPONIBLE'?'bV':s.e=='PRODUCCION'?'bA':s.e=='FALLA'?'bR':s.e=='MANTENIMIENTO'?'bN':'bG';
+  let txt=s.e=='DISPONIBLE'?'🟢 DISPONIBLE PARA MANTENIMIENTO':s.e=='PRODUCCION'?'🔵 EN PRODUCCIÓN':s.e=='FALLA'?'🔴 PARADO POR FALLA':s.e=='MANTENIMIENTO'?'🟠 PARADO PARA MANTENIMIENTO':'⚪ SIN INFORMACIÓN';
+  html+='<div class="eq '+cls+'"><b>'+eq+'</b> <span class="badge '+bdg+'">'+txt+'</span><div class="small">'+(s.d||s.h?('Desde: '+(s.d||'-')+' | Hasta: '+(s.h||'sin fin')+'<br>'):'')+ (s.m||'') + (s.quien?('<br>Cambiado por: '+s.quien+' | '+s.cuando):'')+'</div></div>';
+ });
+ document.getElementById('lista').innerHTML='<div class="card" style="text-align:center"><b>⚪ '+conteo.SIN_INFO+' Sin Info | 🟢 '+conteo.DISPONIBLE+' Libres | 🔵 '+conteo.PRODUCCION+' En Prod. | 🔴 '+conteo.FALLA+' Falla | 🟠 '+conteo.MANTENIMIENTO+' En Mant.</b></div>'+html;
+}
+render();
+</script></body></html>
