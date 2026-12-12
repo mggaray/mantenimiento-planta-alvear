@@ -28,6 +28,10 @@ input,select,textarea{width:100%;padding:11px;margin-top:4px;border:1px solid #d
 .pillOk{background:#D9EAD3!important;color:#1e4620}
 .small{font-size:12px;color:#555}
 img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-top:8px}
+.previewBox{display:none;margin-top:10px;padding:10px;border:1px solid #d5dde8;background:#f8fafc;border-radius:10px}
+.previewHead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#1F3A5F}
+.previewThumb{width:96px;height:96px;max-height:96px;object-fit:cover;border-radius:8px;margin-top:8px;border:1px solid #ddd}
+.btnClear{background:#fee2e2;color:#991b1b;border:0;border-radius:6px;padding:5px 9px;font-size:11px;font-weight:700;cursor:pointer}
 .rowTools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .rowTools select{width:auto;flex:1;margin-top:0;padding:8px;font-size:13px}
 .filt{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -78,7 +82,6 @@ img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-top:8p
   <button id="b1" class="on" onclick="show(1)">+ NOVEDAD</button>
   <button id="b2" onclick="show(2)">NOVEDADES</button>
   <button id="b3" onclick="show(3)">OT</button>
-  <!--<button id="b3" onclick="show(3)">OT</button>-->
   <button id="b4" onclick="show(4)">ESTADOS</button>
 </nav>
 
@@ -118,10 +121,24 @@ img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-top:8p
   <textarea id="desc" rows="3" placeholder="Ej: Compresor 1 pantalla no se lee bien"></textarea>
 
   <label>Horas del equipo (si aplica)</label>
-  <input id="hora">
+  <input id="hora" placeholder="Ej: 22294 hs marcha">
 
-  <label>Foto (se guarda y queda visible para todos)</label>
-  <input id="foto" type="file" accept="image/*" >
+  <label>Seleccionar foto</label>
+  <input id="foto" type="file" accept="image/*">
+
+  <label>Sacar foto</label>
+  <input id="foto2" type="file" accept="image/*" capture="environment">
+
+  <div id="previewBox" class="previewBox">
+    <div class="previewHead">
+      <span id="previewNombre">Foto lista para guardar</span>
+      <button type="button" class="btnClear" onclick="limpiarFoto()">✕ Quitar</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <img id="previewImg" class="previewThumb" alt="Mini previsualización de la foto">
+      <span id="previewInfo" class="small"></span>
+    </div>
+  </div>
 
   <button id="btnGuardar" class="btn" onclick="guardar()">GUARDAR NOVEDAD</button>
   <p class="small">Si ponés Prioridad Alta, la app avisa y te ofrece mandar WhatsApp a Pablo / Omar / Facundo.</p>
@@ -237,13 +254,8 @@ let nov = JSON.parse(localStorage.getItem('nov') || '[]');
 let ots = JSON.parse(localStorage.getItem('ots') || '[]');
 let estados = JSON.parse(localStorage.getItem('estados_equipos') || '{}');
 let filtroEstadoActual = 'TODOS';
-/*
-const date= new Date();
-let horas=String(date.getHours()).padStart(2, '0')
-const minutos = String(date.getMinutes()).padStart(2, '0')
-const horaActual=(`${horas}:${minutos}`);
-document.getElementById('hora').value=horaActual;
-*/
+let fotoSeleccionadaFile = null;
+
 if (localStorage.getItem('yo')) {
   document.getElementById('yo').value = localStorage.getItem('yo');
 }
@@ -263,6 +275,66 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+
+function formatBytes(bytes) {
+  if (!bytes) return '';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function mostrarPreviewFoto(file, origenInputId) {
+  const box = document.getElementById('previewBox');
+  const img = document.getElementById('previewImg');
+  const nombreEl = document.getElementById('previewNombre');
+  const infoEl = document.getElementById('previewInfo');
+
+  if (!file) {
+    limpiarFoto();
+    return;
+  }
+
+  // Evitar que queden archivos seleccionados en ambos inputs a la vez
+  if (origenInputId === 'foto') {
+    document.getElementById('foto2').value = '';
+  } else if (origenInputId === 'foto2') {
+    document.getElementById('foto').value = '';
+  }
+
+  fotoSeleccionadaFile = file;
+  const url = URL.createObjectURL(file);
+  if (img.dataset.objectUrl) {
+    URL.revokeObjectURL(img.dataset.objectUrl);
+  }
+  img.src = url;
+  img.dataset.objectUrl = url;
+
+  const nombreMostrar = file.name || 'foto_camara.jpg';
+  nombreEl.textContent = `📷 ${nombreMostrar}`;
+  infoEl.textContent = `Tamaño original: ${formatBytes(file.size)}. Se adjuntará al guardar la novedad.`;
+  box.style.display = 'block';
+}
+
+function limpiarFoto() {
+  fotoSeleccionadaFile = null;
+  document.getElementById('foto').value = '';
+  document.getElementById('foto2').value = '';
+  const img = document.getElementById('previewImg');
+  if (img.dataset.objectUrl) {
+    URL.revokeObjectURL(img.dataset.objectUrl);
+    delete img.dataset.objectUrl;
+  }
+  img.removeAttribute('src');
+  document.getElementById('previewBox').style.display = 'none';
+}
+
+document.getElementById('foto').addEventListener('change', (e) => {
+  mostrarPreviewFoto(e.target.files[0], 'foto');
+});
+
+document.getElementById('foto2').addEventListener('change', (e) => {
+  mostrarPreviewFoto(e.target.files[0], 'foto2');
+});
 
 function cargarSelectEquipos() {
   document.querySelectorAll('.eqSelect').forEach(sel => {
@@ -348,9 +420,8 @@ async function guardar() {
   btn.disabled = true;
   btn.textContent = 'GUARDANDO...';
 
-
   try {
-    const f = document.getElementById('foto').files[0];
+    const f = fotoSeleccionadaFile || document.getElementById('foto2').files[0] || document.getElementById('foto').files[0];
     const foto = f ? await comprimirImagenLocal(f, 1000, 0.7) : null;
 
     const payload = {
@@ -361,7 +432,7 @@ async function guardar() {
       tipo: document.getElementById('tipo').value,
       prio: document.getElementById('prio').value,
       txt: txtVal,
-      horas: document.getElementById('horas').value.trim(),
+      horas: document.getElementById('hora').value.trim(),
       foto
     };
 
@@ -386,9 +457,9 @@ async function guardar() {
     }
 
     document.getElementById('desc').value = '';
-    document.getElementById('horas').value = '';
-    document.getElementById('foto').value = '';
-    toast('Novedad guardada en SQL');
+    document.getElementById('hora').value = '';
+    limpiarFoto();
+    toast(foto ? 'Novedad y foto guardadas en SQL' : 'Novedad guardada en SQL');
     await cargarRemoto(false);
     show(2);
   } catch (err) {
@@ -573,22 +644,6 @@ function render() {
   `).join('') || '<p class="small">Sin novedades para mostrar</p>';
 
   renderEstados();
-
-/*
-  const fOt = document.getElementById('filtroOT').value;
-  const otFiltradas = ots.filter(o => fOt === 'TODAS' || o.est === fOt);
-
-  document.getElementById('listOT').innerHTML = otFiltradas.map(o => `
-    <div class="item">
-      <b>${escapeHtml(o.id)} - ${escapeHtml(o.eq)}</b>
-      <span class="pill ${o.est === 'Cerrada' ? 'pillOk' : ''}">${escapeHtml(o.est)}</span>
-      <p>${escapeHtml(o.txt)}</p>
-      <div class="small">${escapeHtml(o.fec)} | Asignado: ${escapeHtml(o.tec)}</div>
-      <br>
-      <button class="btn2" onclick="cerrarOT('${escapeHtml(o.id)}')">${o.est === 'Cerrada' ? 'Reabrir OT' : 'Cerrar OT'}</button>
-    </div>
-  `).join('') || '<p class="small">Sin órdenes de trabajo en este filtro</p>';
-*/
 }
 
 function csvCell(val) {
