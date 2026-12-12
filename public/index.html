@@ -121,7 +121,7 @@ img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-top:8p
   <input id="hora">
 
   <label>Foto (se guarda y queda visible para todos)</label>
-  <input id="foto" type="file" accept="image/*" capture="environment">
+  <input id="foto" type="file" accept="image/*" >
 
   <button id="btnGuardar" class="btn" onclick="guardar()">GUARDAR NOVEDAD</button>
   <p class="small">Si ponés Prioridad Alta, la app avisa y te ofrece mandar WhatsApp a Pablo / Omar / Facundo.</p>
@@ -237,13 +237,13 @@ let nov = JSON.parse(localStorage.getItem('nov') || '[]');
 let ots = JSON.parse(localStorage.getItem('ots') || '[]');
 let estados = JSON.parse(localStorage.getItem('estados_equipos') || '{}');
 let filtroEstadoActual = 'TODOS';
-
+/*
 const date= new Date();
 let horas=String(date.getHours()).padStart(2, '0')
 const minutos = String(date.getMinutes()).padStart(2, '0')
 const horaActual=(`${horas}:${minutos}`);
 document.getElementById('hora').value=horaActual;
-
+*/
 if (localStorage.getItem('yo')) {
   document.getElementById('yo').value = localStorage.getItem('yo');
 }
